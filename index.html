@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tension prototype</title>
+<meta name="claude:search" content="Interactive drought simulator prototype. A green 3D beech tree turns slowly in a black void, with water moving through its wood. Play a real summer, give water on a chosen day, thin the leaves or add warmth, and a plant hydraulics model reruns in the page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@400;500&family=Instrument+Sans:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f3f4ee;--soft:#a3a79d;--line:#363934;--leaf:#8fc94a;--dry:#a8713a;--water:#7fc0dc}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:#000}
+body{color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,#say,#date{font-family:Besley,"Rockwell",Georgia,serif;font-weight:400;letter-spacing:-.015em;margin:0}
+#top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px max(3vw,16px);position:relative;z-index:2}
+h1{font-size:26px;line-height:1.1}
+#years{display:flex;gap:4px}#sound{margin-right:clamp(0px,2vw,24px);white-space:nowrap}
+button{font:inherit;color:var(--soft);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}button:hover{color:var(--ink)}
+#years button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--leaf);text-decoration-thickness:2px;text-underline-offset:8px}
+#stage{position:relative;height:calc(100svh - 292px);min-height:460px;margin-top:-72px}#stage::after{opacity:0;transition:opacity .8s;content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#000 0,#000c 62px,#0000 130px,#0000 calc(100% - 70px),#000 100%),linear-gradient(90deg,#000d 0,#000a 200px,#0000 330px)}#stage.close::after{opacity:1}
+#tree{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}#tree:active{cursor:grabbing}
+#read{position:absolute;inset:0 auto 0 max(3vw,16px);width:200px;pointer-events:none;margin:0;z-index:1}
+#read div{position:absolute}#read div:nth-child(1){top:27%}#read div:nth-child(2){top:55%}#read div:nth-child(3){top:80%}
+dd{margin:0;font-family:Besley,Georgia,serif;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}dt{color:var(--soft);font-size:14px;line-height:1.35}#read div{display:flex;flex-direction:column-reverse}
+#words{text-align:center;padding:0 16px;min-height:148px}#say{font-size:clamp(23px,2.5vw,32px);line-height:1.2;text-wrap:balance}#fate{color:var(--soft);margin:4px auto 0;max-width:62ch;text-wrap:balance}
+#time{padding:4px max(3vw,16px) 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 22px;align-items:center}
+#play,.main{background:var(--ink);color:#000;border-radius:22px;min-width:88px;padding:0 20px;font-weight:500}#play:hover,.main:hover{color:#000;background:#fff}#go{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 10px;margin-top:12px}[hidden]{display:none!important}
+#time.solo{grid-template-columns:minmax(0,1fr)}#track{position:relative}#plot{display:block;width:100%;height:76px}#plot text{font:13px "Instrument Sans",sans-serif;fill:var(--soft)}
+#scrub{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}#track:focus-within{outline:2px solid var(--leaf);outline-offset:4px;border-radius:2px}
+#ctl{margin:56px 0 0;padding:0 max(3vw,16px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 40px}
+#ctl h2,#ctl>p{grid-column:1/-1}h2{font-size:clamp(24px,2.6vw,32px);line-height:1.2}#ctl>p{margin:-14px 0 4px;color:var(--soft)}
+label{display:block}label output{float:right;color:var(--soft);font-variant-numeric:tabular-nums}
+#ctl input{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+#ctl input::-webkit-slider-runnable-track{height:1px;background:#6c7068}#ctl input::-moz-range-track{height:1px;background:#6c7068}
+#ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--ink)}#ctl input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink)}
+:focus-visible{outline:2px solid var(--leaf);outline-offset:3px}
+#acts{grid-column:1/-1;margin-left:-12px}
+#odds{margin:64px 0 0;padding:0 max(3vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px 60px;align-items:center}#odds p{color:var(--soft);margin:10px 0 0}
+#dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}#dots svg{width:100%;height:42px;fill:var(--leaf)}#dots .x{fill:var(--dry);opacity:.75}#dots .q{fill:#262925}
+footer{margin:72px 0 0;padding:0 max(3vw,16px) 48px;color:var(--soft);font-size:15px;columns:2 300px;column-gap:60px}footer p{margin:0 0 12px;break-inside:avoid}a{color:var(--ink);text-underline-offset:3px}
+@media(max-width:760px){#stage{height:auto;min-height:0;margin-top:-10px}#stage::after{background:linear-gradient(#000,#0000 40px)}#tree{height:min(58svh,470px)}#read{position:static;width:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 16px 14px}#read div{position:static;justify-content:flex-end}dd{font-size:22px}#words{min-height:196px}#ctl{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}#odds{grid-template-columns:minmax(0,1fr)}#time{gap:0 14px}#years button{padding:0 7px}#top{gap:6px;padding-top:8px}}
+</style></head><body><main>
+<div id="top"><h1>Tension</h1><div id="years"><button id="sound" aria-pressed="false">Sound off</button><button data-y="2003">2003</button><button data-y="2018">2018</button><button data-y="2007">2007</button></div></div>
+<section id="stage" aria-label="The tree"><canvas id="tree" role="img" aria-label="A green beech tree with its roots, turning slowly in a black void"></canvas>
+<dl id="read"><div><dt>of leaf pores open at the driest hour</dt><dd id="v1">–</dd></div><div><dt>strongest pull on the water</dt><dd id="v2">–</dd></div><div><dt>of soil water left</dt><dd id="v3">–</dd></div></dl></section>
+<div id="words"><p id="say">Loading three real summers</p><p id="fate" aria-live="polite"></p><div id="go"><button id="next" class="main">Start</button><button id="skip">Explore on my own</button></div></div>
+<section id="time" aria-label="Season"><button id="play">Play</button><div id="track"><svg id="plot" aria-hidden="true"></svg><input type="range" id="scrub" min="90" max="303" value="165" aria-label="Day of the season"></div></section>
+<section id="ctl" aria-label="Change the summer"><h2>Change the summer</h2><p>The model runs again with every move.</p>
+<div><label for="mm">Water given <output id="omm"></output></label><input type="range" id="mm" min="0" max="60" step="5" value="0"></div>
+<div><label for="wd">On this day <output id="owd"></output></label><input type="range" id="wd" min="120" max="270" value="198"></div>
+<div><label for="lai">Leaves kept <output id="olai"></output></label><input type="range" id="lai" min="50" max="100" step="5" value="100"></div>
+<div><label for="dt">Added warmth <output id="odt"></output></label><input type="range" id="dt" min="0" max="4" step="0.5" value="0"></div>
+<div id="acts"><button id="reset">Undo changes</button><button id="again">Replay the introduction</button></div></section>
+<section id="odds"><div><h2 id="oh">Testing 40 similar beeches</h2><p>No two trees are alike. These differ by up to 20% in leaf area, wood, leaf traits and soil water. A brown leaf is a tree that fails.</p></div><div id="dots" role="img" aria-label="Forty varied trees"></div></section>
+<footer><p>Tension explains how drought works inside a tree. It does not predict what will happen to a real one, and it cannot reliably rank one drought against another.</p><p>In the drawing, bright streaks are water moving, and they stop where vessels have filled with air. Blue points are soil water. Leaves turn brown as their vessels fail so you can see the damage. A real beech can stay green for a while after that, and the model does not include leaf colour.</p><p>Pests, disease and early leaf drop are left out. The clicks are generated from the model, not recorded.</p><p>Water transport follows <a href="https://gmd.copernicus.org/articles/15/5593/2022/">SurEau-Ecos, Ruffault and others, 2022</a>. Weather near Fontainebleau is from <a href="https://open-meteo.com/">Open-Meteo</a>, based on ERA5 from Copernicus. Drawn with <a href="https://threejs.org/">three.js</a>.</p></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script type="module">
+import {SPECIES} from './solver.js';import {season} from './season.js';import {makeTree} from './tree.js';
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches,A=90,Z=303;
+const lab=d=>new Date(2001,0,1+Math.floor(d)).toLocaleDateString('en-GB',{day:'numeric',month:'long'});
+let W,yr='2018',day=165,on=false,cur,base,job=0,snd=null,tree=null,turn=.5,vis=true;
+const opt=()=>({mm:+$('mm').value,wd:+$('wd').value,lai:$('lai').value/100,dt:+$('dt').value});
+const run=(y,o,t)=>season(W[y],o,t);
+function at(){const i=Math.floor(day),a=cur.D[i],b=cur.D[Math.min(Z,i+1)],f=day-i,m=k=>a[k]+(b[k]-a[k])*f;return{L:m('L'),S:m('S'),st:m('st'),g:m('g'),t:m('t'),E:m('E'),w:a.w.map((x,j)=>x+(b.w[j]-x)*f),dead:a.dead}}
+function plot(){const v=$('plot'),pw=v.clientWidth,X=d=>(d-A)/(Z-A)*pw,Y=q=>50-q*40;if(!cur||!pw)return;v.setAttribute('viewBox',`0 0 ${pw} 76`);
+ const pa=D=>D.slice(A).map((q,i)=>(i?'L':'M')+X(i+A).toFixed(1)+' '+Y(q.L).toFixed(1)).join(''),o=opt(),ch=o.mm||o.lai<1||o.dt;
+ let g=cur.D.slice(A).map((q,i)=>q.r>.5?`<path d="M${X(i+A)} 50v-${Math.min(40,q.r)*.7}" stroke="#3f6b7d" stroke-width="2"/>`:'').join('')+`<path d="M0 50H${pw}" stroke="#363934"/>`;
+ g+=[120,151,181,212,243,273].map((d,i)=>`<text x="${X(d)}" y="70">${pw<480?'MJJASO'[i]:['May','June','July','August','September','October'][i]}</text>`).join('');
+ if(ch||mode==='pick')g+=`<path d="${pa(base.D)}" fill="none" stroke="#a3a79d" stroke-dasharray="3 4"/>`;
+ g+=`<clipPath id="cp"><rect id="clip" height="76" width="9999"/></clipPath><path clip-path="url(#cp)" d="${pa(cur.D)}" fill="none" stroke="#f3f4ee" stroke-width="2"/><text x="0" y="13">Leaf vessels lost</text>`;
+ if(o.mm)g+=`<circle cx="${X(o.wd)}" cy="50" r="5" fill="#7fc0dc"/>`;v.innerHTML=g+'<g id="cur"><path d="M0 18V50" stroke="#8fc94a" stroke-width="2"/><circle cy="50" r="6" fill="#8fc94a"/></g>';tick()}
+const rising=()=>{const i=Math.floor(day);return cur.D[Math.min(Z,i+2)].L-cur.D[Math.max(0,i-2)].L>.012};
+const story=s=>s.dead?'No water reaches the leaves':day<SPECIES.beech.on?'The buds are still closed':day>=SPECIES.beech.off?'The season is over':s.g>.6?'The pores are open and water climbs freely':s.g>.15?'The pores are starting to close':rising()?'Air is breaking the water lines':s.L<.3?'The pores are shut and the soil is dry':'The breaking has paused, but the damage stays';
+// Guided opening. Each line is something the 2003 run does on that day; see test.js.
+const STEPS=[[147,2.72,1,'This is a beech near Paris, in late May 2003','','Start'],
+ [147,.9,.36,'Its leaves pull water up through fine tubes in the wood','Each bright streak is water on the move.','Next'],
+ [179,4.3,.5,'As the soil dries, the leaves shut their pores','Closed pores save water. By the end of June, almost all are shut.','Next'],
+ [195,-.7,.48,'By mid-July, the roots have little left to drink','The blue points are soil water. Less than a fifth remains.','Next'],
+ [203,.9,.36,'Now the pull is so strong that air breaks in','A tube that fills with air stops carrying water. More than half have failed.','Next'],
+ [218,2.72,1,'On 6 August, no water reaches the leaves','The heat of early August was too much.','Give it a chance']];
+let mode='tour',at_=0,goal=147,stop=Z,fate='';day=147;yr='2003';
+const words=(a,b,n,k)=>{$('say').textContent=a;$('fate').textContent=b;$('go').hidden=!n;$('next').textContent=n||'';$('skip').hidden=!k;$('skip').textContent=k||''};
+function go(m,i=0){mode=m;const free=m==='free';$('play').hidden=!free;$('time').classList.toggle('solo',!free);$('say').setAttribute('aria-live',m==='tour'||m==='end'?'polite':'off');
+ if(m==='tour'){at_=i;const t=STEPS[i];goal=t[0];if(!i||still)day=goal;tree?.look(t[1],t[2],still);$('stage').classList.toggle('close',t[2]<1);words(t[3],t[4],t[5],'Explore on my own')}
+ else{tree?.look(2.72,1,still);$('stage').classList.remove('close')}
+ if(m==='pick'){$('mm').value=0;on=false;day=i||165;$('wd').value=day;solve();picked()}
+ if(m==='run'){$('mm').value=30;solve();stop=Math.min(Z,(cur.fail??250)+5);words('Watering','','','');on=true;if(still)day=stop}
+ if(m==='end'){on=false;const wd=+$('wd').value,late=wd>=base.fail,d=lab(wd);$('go').hidden=false;
+  words(cur.fail===null?'You saved it':late?'Too late':'Too early',cur.fail===null?`Your water on ${d} arrived in time. The tree survives, but loses ${Math.round(cur.D[Z].L*100)}% of its leaf vessels.`:late?`By ${d}, the water supply had already failed.`:`Your water on ${d} was used up before the worst heat. The tree failed on ${lab(cur.fail)}, ${cur.fail-base.fail} day${cur.fail-base.fail===1?'':'s'} later than without it.`,'Try another day','Explore on my own')}
+ if(free){tree?.look(2.72,1,still);words('','','','');$('fate').textContent=fate}
+ plot();dirty=true}
+function picked(){words('You get one watering. Which day?',`Drag along the summer to choose. It is 30 mm, or 30 litres for every square metre of ground.`,`Water on ${lab($('wd').value)}`,'Explore on my own')}
+$('next').onclick=()=>{if(mode==='tour')at_<STEPS.length-1?go('tour',at_+1):go('pick');else if(mode==='pick')go('run');else if(mode==='end')go('pick',+$('wd').value)};
+$('skip').onclick=()=>{go('free');tick()};$('again').onclick=()=>{yr='2003';clear();solve();go('tour');scrollTo({top:0,behavior:still?'auto':'smooth'})};
+const clear=()=>{$('mm').value=0;$('wd').value=198;$('lai').value=100;$('dt').value=0},free=()=>{if(mode!=='free')go('free')};
+let was=-1;function tick(){if(!cur)return;const s=at(),k=$('cur');k&&k.setAttribute('transform',`translate(${(day-A)/(Z-A)*$('plot').clientWidth} 0)`);
+ const line=`${lab(day)}. ${story(s)}.`;if((mode==='free'||mode==='run')&&$('say').textContent!==line)$('say').textContent=line;const cl=$('clip');cl&&cl.setAttribute('width',mode==='free'||mode==='end'?9999:(day-A)/(Z-A)*$('plot').clientWidth);$('scrub').value=day;$('scrub').setAttribute('aria-valuetext',line);
+ $('v1').textContent=Math.round(s.g*100)+'%';$('v2').textContent=s.dead?'broken':(-s.st*10).toFixed(0)+' bar';$('v3').textContent=Math.round(s.t*100)+'%';
+ const B=SPECIES.beech;tree?.set({L:s.L,S:s.S,E:Math.min(1,s.E/22),lai:opt().lai,w:s.w,out:Math.max(0,Math.min(1,(day-B.on+3)/9))*Math.max(0,Math.min(1,(B.off+9-day)/12))});
+ const n=Math.floor(s.L*190)+Math.floor(s.S*190);if(snd&&(on||mode==='tour')&&was>=0&&n>was)for(let i=0;i<Math.min(n-was,24);i++)click(i*.012+Math.random()*.03);was=n}
+function click(t){const a=snd,b=a.createBufferSource(),g=a.createGain();b.buffer=a.buf;b.playbackRate.value=.6+Math.random();g.gain.value=.12+Math.random()*.2;b.connect(g).connect(a.destination);b.start(a.currentTime+t)}
+function solve(){const o=opt();base=run(yr,{mm:0,wd:0,lai:1,dt:0});cur=run(yr,o);const x=o.mm||o.lai<1||o.dt,e=cur.D[Z];
+ $('omm').value=o.mm?o.mm+' mm':'none';$('owd').value=lab(o.wd);$('olai').value=Math.round(o.lai*100)+'%';$('odt').value=o.dt?'+'+o.dt+' °C':'none';
+ fate=(cur.fail!==null?`In ${yr}, this beech loses its water supply on ${lab(cur.fail)}.`:`In ${yr}, this beech survives but loses ${Math.round(e.L*100)}% of its leaf vessels.`)+(!x?'':base.fail!==null?` Without your changes it fails on ${lab(base.fail)}.`:cur.fail!==null?' Without your changes it survives.':'');if(mode==='free')$('fate').textContent=fate;
+ document.querySelectorAll('[data-y]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y===yr));was=-1;plot();crowd(o)}
+let q=5;const rr=()=>(q=(q*1664525+1013904223)>>>0)/2**32,T=[...Array(40)].map(()=>({...SPECIES.beech,...Object.fromEntries(['LAI','TAW','gs50','gcuti','P50','VS','Kplant','gsmax'].map(k=>[k,SPECIES.beech[k]*(.8+.4*rr())]))}));
+const leaf=c=>`<svg viewBox="0 0 24 40" class="${c}"><path d="M12 1C22 10 22 24 12 34C2 24 2 10 12 1ZM11.4 33h1.2v6h-1.2Z"/></svg>`;
+function crowd(o){const id=++job,y=yr;let i=0,f=0;const r=[];$('oh').textContent='Testing 40 similar beeches';$('dots').innerHTML=leaf('q').repeat(40);
+ const go=()=>{if(id!==job)return;const t0=performance.now();while(i<40&&performance.now()-t0<9){const z=run(y,o,T[i]).fail!==null;r.push(z);f+=z;i++}
+  if(i<40)setTimeout(go,18);else{$('dots').innerHTML=r.sort().map(z=>leaf(z?'x':'')).join('');$('oh').textContent=f?`${f} of 40 similar beeches fail`:'All 40 similar beeches survive'}};setTimeout(go,400)}
+let last=0,flow=0,drag=null,dirty=true;function loop(t){const d=Math.min(60,t-last);last=t;if(cur){if(mode==='tour'&&day!==goal){day=day<goal?Math.min(goal,day+d*.0095):goal;tick();dirty=true}else if(on){const end=mode==='run'?stop:Z;day=Math.min(end,day+d*(mode==='run'?.012:.0075));tick();dirty=true;if(day>=end)mode==='run'?go('end'):play(false)}
+ if(tree&&vis&&(!still||dirty)){if(!still){flow=(flow+d*.0007*Math.min(1,at().E/18))%1000;if(drag===null)turn+=d*.00006}tree.draw(still?0:t/1000,flow,turn,d);dirty=false}}requestAnimationFrame(loop)}
+new IntersectionObserver(e=>vis=e[0].isIntersecting).observe($('tree'));
+function play(v){on=v;if(v&&day>=Z-1)day=A;$('play').textContent=v?'Pause':'Play'}
+$('play').onclick=()=>play(!on);$('scrub').oninput=e=>{const v=+e.target.value;if(mode==='pick'){day=Math.max(120,Math.min(230,v));$('wd').value=day;picked()}else{if(mode!=='end')free();play(false);day=v}tick();dirty=true};
+$('tree').onpointerdown=e=>{drag=e.clientX;$('tree').setPointerCapture(e.pointerId)};$('tree').onpointermove=e=>{if(drag!==null){turn+=(e.clientX-drag)*.008;drag=e.clientX;dirty=true}};$('tree').onpointerup=$('tree').onpointercancel=()=>drag=null;
+document.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{if(mode!=='free'){clear();free()}yr=b.dataset.y;solve();dirty=true});['mm','wd','lai','dt'].forEach(i=>$(i).oninput=()=>{free();solve();dirty=true});
+$('reset').onclick=()=>{clear();free();solve();dirty=true};
+$('sound').onclick=()=>{if(snd){snd.close();snd=null}else{snd=new AudioContext();const b=snd.createBuffer(1,900,44100),d=b.getChannelData(0);for(let i=0;i<900;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/70);snd.buf=b}$('sound').textContent=snd?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',!!snd)};
+let nogl=false;try{const t0=performance.now();tree=makeTree($('tree'),innerWidth<760);tree.size();window.built=[Math.round(performance.now()-t0),tree.nodes]}catch(e){console.error(e);nogl=true}
+new ResizeObserver(()=>{tree?.size();plot();dirty=true}).observe($('tree'));
+fetch('weather.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{W=j;solve();go('tour');if(nogl)$('fate').textContent+=' The tree could not be drawn because 3D graphics are off in this browser.';requestAnimationFrame(loop)}).catch(()=>{$('say').textContent='The weather did not load. Reload the page to try again.'});
+</script></body></html>
